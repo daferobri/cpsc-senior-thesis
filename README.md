@@ -177,6 +177,21 @@ If linking succeeds, serve the generated page:
 python3 -m http.server 8000 -d build/web
 ```
 
+### 09 — TypeInfo and Associative-Array Investigation
+
+Compares native built-in `int[int]` and `int[string]` operations with BetterC
+compiler diagnostics, traces emitted LLVM IR into the installed DRuntime, and
+tests a template-specialized replacement map without TypeInfo. This experiment
+runs natively; it does not claim WebAssembly or built-in AA compatibility.
+
+```bash
+bash tests/09-typeinfo-investigation/build.sh
+```
+
+See the [reproduction and recording guide](tests/09-typeinfo-investigation/README.md)
+and [initial findings](tests/09-typeinfo-investigation/RESULTS.md). Generated
+evidence is written to the experiment's ignored `build/` directory.
+
 ## Project Structure
 
 ```text
