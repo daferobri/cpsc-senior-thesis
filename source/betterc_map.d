@@ -1,0 +1,116 @@
+module betterc_map;
+
+import core.stdc.stdlib : calloc, free;
+
+private enum isIntegerKey(K) = __traits(isIntegral, K) && is(K : ulong);
+
+// Owns the table. Slice keys and values borrow their backing storage.
+// String keys must remain alive and immutable until the map is cleared.
+struct BetterCMap(K, V)
+    if ((is(K == string) || isIntegerKey!K) && __traits(isPOD, V))
+{
+    private struct Entry {
+        bool occupied;
+        K key;
+        V value;
+    }
+
+    private Entry* entries;
+    private size_t capacity;
+    private size_t count;
+
+    @disable this(this);
+
+    private static ulong hashKey(K key) {
+        static if (is(K == string)) {
+            ulong hash = 14695981039346656037UL;
+            foreach (char byteValue; key) {
+                hash ^= cast(ubyte) byteValue;
+                hash *= 1099511628211UL;
+            }
+            return hash;
+        } else {
+            return cast(ulong) key;
+        }
+    }
+
+    private static bool sameKey(K left, K right) {
+        static if (is(K == string)) {
+            if (left.length != right.length) return false;
+            foreach (i, byteValue; left)
+                if (byteValue != right[i]) return false;
+            return true;
+        } else {
+            return left == right;
+        }
+    }
+
+    private static size_t findSlot(const(Entry)* table, size_t slots, K key) {
+        size_t index = cast(size_t)(hashKey(key) % slots);
+        while (table[index].occupied && !sameKey(table[index].key, key))
+            index = (index + 1) % slots;
+        return index;
+    }
+
+    private bool grow() {
+        if (capacity > size_t.max / Entry.sizeof / 2) return false;
+        size_t newCapacity = capacity == 0 ? 16 : capacity * 2;
+        auto newEntries = cast(Entry*) calloc(newCapacity, Entry.sizeof);
+        if (newEntries is null) return false;
+
+        foreach (i; 0 .. capacity) {
+            if (entries[i].occupied) {
+                size_t index = findSlot(newEntries, newCapacity, entries[i].key);
+                newEntries[index] = entries[i];
+            }
+        }
+
+        free(entries);
+        entries = newEntries;
+        capacity = newCapacity;
+        return true;
+    }
+
+    // Returns false on allocation failure and preserves existing entries.
+    bool put(K key, V value) {
+        if (capacity == 0 && !grow()) return false;
+
+        size_t index = findSlot(entries, capacity, key);
+        if (entries[index].occupied) {
+            entries[index].value = value;
+            return true;
+        }
+
+        if (count >= capacity - capacity / 4) {
+            if (!grow()) return false;
+            index = findSlot(entries, capacity, key);
+        }
+        entries[index] = Entry(true, key, value);
+        ++count;
+        return true;
+    }
+
+    // Leaves value unchanged when the key is missing.
+    bool get(K key, ref V value) {
+        if (capacity == 0) return false;
+        size_t index = findSlot(entries, capacity, key);
+        if (!entries[index].occupied) return false;
+        value = entries[index].value;
+        return true;
+    }
+
+    size_t length() const {
+        return count;
+    }
+
+    void freeMemory() {
+        free(entries);
+        entries = null;
+        capacity = 0;
+        count = 0;
+    }
+
+    ~this() {
+        freeMemory();
+    }
+}
