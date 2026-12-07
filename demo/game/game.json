@@ -1,0 +1,88 @@
+{
+    "StartScreen": {
+        "GameObjects": [
+            {
+                "name": "World",
+                "TextureComponent": {
+                    "filename": "./assets/images/background.png"
+                }
+            },
+            {
+                "name": "Text",
+                "TextureComponent": {
+                    "filename": "./assets/images/startScreen.png"
+                }
+            }
+        ]
+    },
+    "Level": {
+        "GameObjects": [
+            {
+                "name": "World",
+                "TextureComponent": {
+                    "filename": "./assets/images/background.png"
+                },
+                "TilemapComponent": {
+                    "tileset": "./assets/images/tileset.png",
+                    "oneTileSize": 32,
+                    "xTiles": 4,
+                    "yTiles": 2,
+                    "maps": [
+                        "./assets/maps/testmap.map",
+                        "./assets/maps/testmap2.map"
+                    ],
+                    "mapWidth": 32,
+                    "mapHeight": 24
+                }
+            },
+            {
+                "name": "Player",
+                "TransformComponent": {
+                    "w": 32,
+                    "h": 32
+                },
+                "TextureComponent": {
+                    "filename": "./assets/images/player.png"
+                },
+                "AnimatedTextureComponent": {
+                    "filename": "./assets/player.json"
+                },
+                "AudioComponent": {
+                    "filename": "./assets/sound/jump.wav"
+                }
+            }
+        ]
+    },
+    "GameOver": {
+        "GameObjects": [
+            {
+                "name": "World",
+                "TextureComponent": {
+                    "filename": "./assets/images/background.png"
+                }
+            },
+            {
+                "name": "Text",
+                "TextureComponent": {
+                    "filename": "./assets/images/gameOver.png"
+                }
+            }
+        ]
+    },
+    "Victory": {
+        "GameObjects": [
+            {
+                "name": "World",
+                "TextureComponent": {
+                    "filename": "./assets/images/background.png"
+                }
+            },
+            {
+                "name": "Text",
+                "TextureComponent": {
+                    "filename": "./assets/images/victory.png"
+                }
+            }
+        ]
+    }
+}

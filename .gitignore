@@ -4,3 +4,4 @@
 
 # Generated test builds
 tests/*/build/
+/demo/build/
