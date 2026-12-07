@@ -4,6 +4,7 @@ import bindbc.sdl;
 import resourcemanager : ResourceManager;
 import sprite : GameObject, Transform, roomSize;
 import betterc_array : BetterCArray;
+import betterc_debug : debugPrint;
 import core.stdc.stdio : printf;
 
 extern(C) alias MainLoopCallback = void function();
@@ -91,6 +92,16 @@ struct GameApplication {
                 return false;
             }
         }
+        printf("Animation data from /assets/test.json\n");
+        printf("Frames (x, y, width, height, seconds)\n");
+        foreach (index, frame; data.mFrames[]) {
+            auto rect = frame.mFRect;
+            printf("  %zu: (%g, %g, %g, %g, %g)\n", index,
+                   cast(double) rect.x, cast(double) rect.y,
+                   cast(double) rect.w, cast(double) rect.h, cast(double) frame.mElapsedTime);
+        }
+        printf("Sequences: ");
+        debugPrint(data.mFrameNumbers);
         return true;
     }
 
@@ -132,6 +143,8 @@ struct GameApplication {
             return;
         }
         ulong frameStart = SDL_GetTicks();
+        // Locked at 60 fps - instead of using SDLDelay, the function is simply returned and
+        // Emscripten schedules the callback
         if (frameStart < nextFrameStart) return;
 
         // Preserve the fractional frame interval and skip missed deadlines.
@@ -150,7 +163,7 @@ struct GameApplication {
         
         if (elapsedMs >= 1000) {
             double fps = frames * 1000.0 / elapsedMs;
-            printf("FPS: %.1f\n", fps);
+            // printf("FPS: %.1f\n", fps);
             frames = 0;
             fpsTimer = now;
         }

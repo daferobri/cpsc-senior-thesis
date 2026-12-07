@@ -99,6 +99,18 @@ struct BetterCMap(K, V)
         return true;
     }
 
+    // Visits occupied entries in unspecified order. The key and value are
+    // passed by value. Do not insert or clear entries during iteration.
+    int opApply(scope int delegate(K, V) visit) {
+        foreach (i; 0 .. capacity) {
+            if (entries[i].occupied) {
+                int result = visit(entries[i].key, entries[i].value);
+                if (result != 0) return result;
+            }
+        }
+        return 0;
+    }
+
     size_t length() const {
         return count;
     }

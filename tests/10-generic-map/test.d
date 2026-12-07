@@ -73,12 +73,51 @@ private int testEnumAndReuse() {
     return 0;
 }
 
+private int testEntryIteration() {
+    int[20] resources;
+    immutable char[2][20] paths = [
+        "aa", "ab", "ac", "ad", "ae", "af", "ag", "ah", "ai", "aj",
+        "ak", "al", "am", "an", "ao", "ap", "aq", "ar", "as", "at"
+    ];
+    BetterCMap!(string, int*) map;
+    foreach (path, resource; map)
+        return __LINE__;
+
+    foreach (i, ref path; paths)
+        if (!map.put(path[], &resources[i])) return __LINE__;
+
+    bool[20] seen;
+    size_t visited;
+    foreach (path, resource; map) {
+        if (path.length != 2 || path[0] != 'a' || path[1] < 'a' || path[1] > 't')
+            return __LINE__;
+        size_t index = path[1] - 'a';
+        if (seen[index] || resource !is &resources[index]) return __LINE__;
+        seen[index] = true;
+        ++visited;
+    }
+    if (visited != paths.length) return __LINE__;
+
+    visited = 0;
+    foreach (path, resource; map) {
+        ++visited;
+        break;
+    }
+    if (visited != 1) return __LINE__;
+
+    map.freeMemory();
+    foreach (path, resource; map)
+        return __LINE__;
+    return 0;
+}
+
 extern(C) int runTests(int testId) {
     switch (testId) {
         case 0: return testAnimationSequences();
         case 1: return testStringGrowth();
         case 2: return testIntegerCollisions();
         case 3: return testEnumAndReuse();
+        case 4: return testEntryIteration();
         default: return -1;
     }
 }

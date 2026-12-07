@@ -6,6 +6,7 @@ const tests = [
     "preserve string keys through growth",
     "preserve colliding integer keys through growth",
     "store struct values by enum key and reuse a cleared map",
+    "iterate cache entries after growth and stop early",
 ];
 
 async function main() {
