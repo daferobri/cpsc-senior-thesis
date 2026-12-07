@@ -73,7 +73,11 @@ struct BetterCArray(T) {
     }
 
     // Get an element by index
-    T get(size_t index) const {
+    T get(size_t index) {
+        return data[index];
+    }
+
+    auto get(size_t index) const {
         return data[index];
     }
 

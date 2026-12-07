@@ -49,7 +49,6 @@ struct GameObject {
     WalkMode mode = WalkMode.automatic;
     int xDirection = 1;
     int yDirection = 1;
-    // The original moves 4 pixels per 100 ms update.
     enum speed = 80.0f;
 
     void update(double seconds, bool up, bool down, bool left, bool right,
