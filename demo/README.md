@@ -1,7 +1,10 @@
 # Gravity Jump BetterC demo
 
-This port uses the original Gravity Jump scene definitions, tilemap, sprites,
-title and ending screens, and sound effects from `finalproject-david-r`.
+I originally developed Gravity Jump as my final project for Building Game
+Engines. The thesis port reuses its gameplay, assets, and Level 1 layout.
+The [original project](https://github.com/Fall25BuildingGameEngines/finalproject-david-r/tree/681a3e0171e4b353f33f8c9004dade8aa8004cef/PSET/Engine)
+used full D. The [support matrix](../docs/betterc-support-matrix.md) describes
+the changes needed to run it in the browser with BetterC.
 
 ## Build and play
 
@@ -16,7 +19,7 @@ Open `http://localhost:8000` and click the canvas to focus it.
 
 - Press **Enter** to start.
 - Use **A/D** or the **left/right arrows** to move.
-- Press **Space** to reverse gravity while standing on a solid floor or ceiling.
+- Press **Space** to reverse gravity from a solid floor or ceiling after spawning. A press within 120 ms of landing is buffered.
 - Collect all the coins to advance to level 2 or win after the final level. Spikes restart the current level.
 - Press **R** to restart or **Escape** to stop the demo.
 
@@ -33,6 +36,9 @@ resets the player and coins.
 Scene changes reuse these assets. On shutdown, the scene drops its borrowed
 references, the resource manager frees the cached assets, and the scene
 releases the JSON document that backs the texture and audio cache keys.
+
+The [lifecycle experiment](../tests/14-demo-lifecycle/RESULTS.md) checks
+allocation counts through repeated restarts of both levels and full shutdown.
 
 ## GitHub Pages
 

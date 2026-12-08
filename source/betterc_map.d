@@ -45,10 +45,15 @@ struct BetterCMap(K, V)
         }
     }
 
-    private static size_t findSlot(const(Entry)* table, size_t slots, K key) {
+    private static size_t findSlot(bool measure = false)(
+        const(Entry)* table, size_t slots, K key, size_t* probes = null
+    ) {
         size_t index = cast(size_t)(hashKey(key) % slots);
-        while (table[index].occupied && !sameKey(table[index].key, key))
+        static if (measure) *probes = 1;
+        while (table[index].occupied && !sameKey(table[index].key, key)) {
             index = (index + 1) % slots;
+            static if (measure) ++*probes;
+        }
         return index;
     }
 
@@ -97,6 +102,19 @@ struct BetterCMap(K, V)
         if (!entries[index].occupied) return false;
         value = entries[index].value;
         return true;
+    }
+
+    version (BetterCMapBenchmark) {
+        size_t benchmarkProbeCount(K key) const {
+            if (capacity == 0) return 0;
+            size_t probes;
+            findSlot!true(entries, capacity, key, &probes);
+            return probes;
+        }
+
+        size_t benchmarkCapacity() const {
+            return capacity;
+        }
     }
 
     // Visits occupied entries in unspecified order. The key and value are

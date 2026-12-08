@@ -36,6 +36,10 @@ ldc2 -betterC -Isource example.d source/betterc_array.d -of=example
 For a complete Emscripten build and JavaScript caller, see
 [`tests/04-emscripten-dynamic-array`](../tests/04-emscripten-dynamic-array/).
 Its scripts compile the array module and assertion hook, then link with `emcc`.
+[Experiment 12](../tests/12-array-stress/) forces allocation failure and buffer
+relocation and compares slice behavior with native arrays. Its
+[benchmark](../tests/12-array-stress/benchmark-results.md) measures native
+append and traversal.
 
 ## API
 

@@ -8,9 +8,8 @@ with SDL3.
 ## Research Overview
 
 The project investigates how useful D abstractions and browser applications can
-be supported without depending on the D runtime. The current implementation
-focuses on an explicitly managed array container and the compilation and linking
-steps needed to connect D code to JavaScript and SDL3.
+be supported without depending on the D runtime. The implementation uses explicitly managed containers and C libraries to port
+Gravity Jump from full D to BetterC and SDL3 in the browser.
 
 The experiments demonstrate two build paths:
 
@@ -19,14 +18,19 @@ The experiments demonstrate two build paths:
 - **Emscripten:** LDC produces Wasm object files, then `emcc` links them with C
   library support, JavaScript glue, and optionally the SDL3 port.
 
-This repository contains exploratory examples and functional checks. It does not
-currently include a performance benchmark suite or measured thesis results.
+[Play Gravity Jump](https://daferobri.github.io/cpsc-senior-thesis/) or
+[build it locally](demo/README.md). The [BetterC support matrix](docs/betterc-support-matrix.md)
+traces four operations from the original engine to the port. The
+[clean-build baseline](docs/clean-build-baseline.md) records the earlier build results.
 
 ## Library Components
 
 | File | Purpose |
 | --- | --- |
 | [source/betterc_array.d](source/betterc_array.d) | `BetterCArray(T)`, a generic growable array backed by `realloc` and `free`, with append, borrowed slices, and explicit cleanup. |
+| [source/betterc_map.d](source/betterc_map.d) | A typed hash map with string, integer, and enum keys and entry iteration. |
+| [source/betterc_debug.d](source/betterc_debug.d) | A debug formatter for arrays, maps, and supported scalar values. |
+| [source/cjson/](source/cjson/) | cJSON and its ImportC declarations. |
 | [source/wasm_support.d](source/wasm_support.d) | Defines LDC's `__assert` hook for the Emscripten target, aborting on assertion or bounds failure. |
 
 See the [array API and ownership guide](docs/betterc-array.md) for usage details.
@@ -39,15 +43,14 @@ available on `PATH`:
 | Tool | Used by |
 | --- | --- |
 | LDC (`ldc2`) with WebAssembly target support and a compatible Wasm linker | All experiments |
-| Node.js (`node`) | JavaScript checks in experiments 01–04 |
-| Emscripten (`emcc`), with its SDK environment activated | Experiments 03–06 |
-| DUB (`dub`) | BindBC dependency resolution in experiment 06 |
-| Python 3 and a browser with WebAssembly support | Serving browser examples locally |
+| Node.js (`node`) | Node checks in experiments 01–04, 08–10, and 12–15 |
+| Emscripten (`emcc`), with its SDK environment activated | Experiments 03–15 and the demo |
+| DUB (`dub`) | Builds for experiments 06, 07, 11, 14, and the demo |
+| Python 3 and a browser with WebAssembly support | The lifecycle test and local browser checks |
 | Bash | Build and cleanup scripts |
 
-The build scripts use Bash and Unix-style paths. No validated compiler or SDK
-version matrix is recorded in this repository. Experiment 06 pins BindBC SDL to
-2.4.4 and BindBC Common to 1.0.5 in its dependency selections.
+The [clean-build baseline](docs/clean-build-baseline.md) lists the tool versions
+used for experiments 01–11.
 
 ## Quick Start
 
@@ -177,44 +180,37 @@ If linking succeeds, serve the generated page:
 python3 -m http.server 8000 -d build/web
 ```
 
-### 09 — TypeInfo and Associative-Array Investigation
+### 07–15
 
-Compares native built-in `int[int]` and `int[string]` operations with BetterC
-compiler diagnostics, traces emitted LLVM IR into the installed DRuntime, and
-tests a template-specialized replacement map without TypeInfo. This experiment
-runs natively; it does not claim WebAssembly or built-in AA compatibility.
+Run these commands from the repository root.
 
-```bash
-bash tests/09-typeinfo-investigation/build.sh
-```
+| Experiment | Command | Coverage |
+| --- | --- | --- |
+| 07 Sprite animation | `bash tests/07-sdl-animation/scripts/build.sh` | [SDL keyboard input and fixed frame sequences](tests/07-sdl-animation/README.md) |
+| 08 Integer maps | `bash tests/08-int-map/build.sh` | Linear and quadratic probing under shared test cases |
+| 09 JSON parsing | `bash tests/09-json-parse/build.sh` | cJSON parsing of valid and malformed fixtures |
+| 10 Generic map | `bash tests/10-generic-map/build.sh` | Typed lookups, growth, and iteration |
+| 11 Animation map | `bash tests/11-animation-map/scripts/build.sh` | A room with sprites using JSON-loaded animations |
+| 12 Array stress | `bash tests/12-array-stress/build.sh` | Allocation failure, slice lifetime, and a native DRuntime comparison |
+| 13 Debug print | `bash tests/13-debug-print/build.sh` | Native and Wasm formatter output |
+| 14 Demo lifecycle | `bash tests/14-demo-lifecycle/build.sh` | [Live allocations across level restarts and shutdown](tests/14-demo-lifecycle/RESULTS.md) |
+| 15 Map benchmark | `bash tests/15-map-benchmark/build.sh` | [Wasm lookup timing and probe counts](tests/15-map-benchmark/RESULTS.md) |
 
-See the [reproduction and recording guide](tests/09-typeinfo-investigation/README.md)
-and [initial findings](tests/09-typeinfo-investigation/RESULTS.md). Generated
-evidence is written to the experiment's ignored `build/` directory.
+The [native array benchmark](tests/12-array-stress/benchmark-results.md) measures
+append and sequential reads. Run it with `bash tests/12-array-stress/benchmark.sh`.
 
 ## Project Structure
 
-```text
-source/
-├── betterc_array.d                # Reusable betterC array
-└── wasm_support.d                 # Emscripten assertion hook
-docs/
-└── betterc-array.md               # API, ownership, and interoperability
-tests/
-├── 01-basic-wasm/                 # Standalone exported addition function
-├── 02-int-array/                  # Fixed-pool array prototype
-├── 03-emscripten-test/            # C allocation through Emscripten
-├── 04-emscripten-dynamic-array/   # Reusable array checks in Node/browser
-├── 05-emscripten-sdl3/            # SDL3 with direct C declarations
-└── 06-emscripten-bindbc/          # BindBC SDL application prototype
-```
+The reusable modules are in `source/`, numbered experiments are in `tests/`,
+and the complete Gravity Jump game is in `demo/`. Thesis evidence and array API
+documentation are in `docs/`.
 
 ## Validation and Cleanup
 
-Build scripts 01–04 run their JavaScript checks automatically. Examples 01–03
-primarily print results for inspection; example 04 asserts expected values and
-sets a failing Node.js exit status on an error. Examples 05–06 require browser
-inspection and do not provide automated graphics assertions.
+Experiments 01–03 print sample results. Experiments 04, 08–10, and 12–14 run
+automated checks and return a failing exit code when a check fails. The SDL
+browser examples in 05–07 and 11 can be inspected by serving their generated
+HTML, JavaScript, Wasm, and data files together.
 
 Experiments 03–05 provide `clean.sh` scripts that remove their generated `build/`
 directories. Experiments 01–02 provide cleanup scripts for local `.o` and `.wasm`

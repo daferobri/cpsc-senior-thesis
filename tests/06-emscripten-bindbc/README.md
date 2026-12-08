@@ -6,8 +6,8 @@ With LDC, DUB, and the activated Emscripten SDK on PATH, run:
 bash scripts/build.sh
 ```
 
-The script first runs this DUB command from this directory (this command alone
-only produces the archive):
+The build script starts by compiling the static archive with DUB. Run this
+command from the experiment directory to rebuild that archive:
 
 ```bash
 dub build --compiler=ldc2 --arch=wasm32-unknown-emscripten --combined
@@ -21,7 +21,7 @@ archive at `build/web/libapplication.a`.
 
 After DUB succeeds, `scripts/build.sh` always runs `scripts/link.sh`, which links that archive with Emscripten's
 SDL3 port and preloads `assets/`. The BindBC version identifier selects D
-declarations; the installed Emscripten SDL3 port determines the SDL implementation.
+declarations. The Emscripten SDL3 port supplies the implementation.
 
 Serve the output with:
 

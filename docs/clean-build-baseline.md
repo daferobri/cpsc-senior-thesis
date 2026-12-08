@@ -1,6 +1,8 @@
 # Clean checkout build baseline
 
-All 11 experiment build scripts and the separate experiment 04 browser build exited with status 0 at commit `df6cc155227cda432fa3da15a58dac63dca3c7b9`. The automated assertions in experiments 04, 08, 09, and 10 passed under Node. The SDL browser builds linked successfully. Interactive browser checks remain pending.
+All 11 experiment build scripts and the separate experiment 04 browser build exited with status 0 at commit `df6cc155227cda432fa3da15a58dac63dca3c7b9`. The automated assertions in experiments 04, 08, 09, and 10 passed under Node. The SDL browser builds linked successfully. This baseline describes the recorded checkout. The
+[later port and deployment](betterc-support-matrix.md#integration-and-deployment-evidence)
+are recorded separately.
 
 ## Environment
 

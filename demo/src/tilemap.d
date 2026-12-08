@@ -12,9 +12,10 @@ struct Tilemap {
 
     bool Load(const(char)* path, int atlasRows) {
         if (path is null) return false;
-        auto text = cast(char*) SDL_LoadFile(path, null);
-        if (text is null) return false;
-        scope(exit) SDL_free(cast(void*) text);
+        auto buffer = SDL_LoadFile(path, null);
+        if (buffer is null) return false;
+        scope(exit) SDL_free(buffer);
+        auto text = cast(char*) buffer;
 
         bool foundSpawn;
         foreach (y; 0 .. rows) {

@@ -1,6 +1,6 @@
 # Native D array and BetterCArray benchmark
 
-Two runs on the same machine showed lower median append time for `BetterCArray!int` at every tested size. At 1,048,576 elements, the built-in array took about 24.7 ms to append from empty and `BetterCArray` took about 1.01 ms. Traversal through slices of the resulting arrays was close at that size.
+Two runs on the same machine showed lower median append time for `BetterCArray!int` at every tested size. At 1,048,576 elements, the built-in array took about 24.7 ms to append from empty and `BetterCArray` took about 1.01 ms. Sequential reads at that size took about 0.60–0.62 ms for both implementations.
 
 ## Reproduction
 
