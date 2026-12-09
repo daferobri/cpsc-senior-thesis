@@ -6,7 +6,7 @@ private enum isIntegerKey(K) = __traits(isIntegral, K) && is(K : ulong);
 
 // Owns the table. Slice keys and values borrow their backing storage.
 // String keys must remain alive and immutable until the map is cleared.
-struct BetterCMap(K, V)
+struct BetterCMap(K, V, bool quadratic = false)
     if ((is(K == string) || isIntegerKey!K) && __traits(isPOD, V))
 {
     private struct Entry {
@@ -49,9 +49,12 @@ struct BetterCMap(K, V)
         const(Entry)* table, size_t slots, K key, size_t* probes = null
     ) {
         size_t index = cast(size_t)(hashKey(key) % slots);
+        static if (quadratic) size_t step = 1;
         static if (measure) *probes = 1;
         while (table[index].occupied && !sameKey(table[index].key, key)) {
-            index = (index + 1) % slots;
+            // Triangular offsets cover every slot at power-of-two capacities.
+            static if (quadratic) index = (index + step++) % slots;
+            else index = (index + 1) % slots;
             static if (measure) ++*probes;
         }
         return index;

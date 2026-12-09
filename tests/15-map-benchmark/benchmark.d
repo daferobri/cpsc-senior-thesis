@@ -13,6 +13,7 @@ private __gshared size_t keyCount;
 
 version (NativeMapBenchmark) {
     private uint[string] nativeCache;
+    private __gshared BetterCMap!(string, uint, true) quadraticCache;
 }
 
 private immutable string[8] animationHits = [
@@ -26,7 +27,10 @@ private immutable string[8] animationMisses = [
 
 extern(C) int setupBenchmark(int large) {
     cache.freeMemory();
-    version (NativeMapBenchmark) nativeCache = null;
+    version (NativeMapBenchmark) {
+        nativeCache = null;
+        quadraticCache.freeMemory();
+    }
     keyCount = large ? largeSize : animationHits.length;
     foreach (i; 0 .. keyCount) {
         if (large) {
@@ -42,7 +46,10 @@ extern(C) int setupBenchmark(int large) {
         }
         uint value = cast(uint)(i + 1);
         if (!cache.put(hitKeys[i], value)) return 0;
-        version (NativeMapBenchmark) nativeCache[hitKeys[i]] = value;
+        version (NativeMapBenchmark) {
+            nativeCache[hitKeys[i]] = value;
+            if (!quadraticCache.put(hitKeys[i], value)) return 0;
+        }
         queryOrder[i] = i;
     }
 
@@ -61,6 +68,8 @@ extern(C) int setupBenchmark(int large) {
         if (!cache.get(hitKeys[i], value) || value != i + 1 || cache.get(missKeys[i], value))
             return 0;
         version (NativeMapBenchmark) {
+            if (!quadraticCache.get(hitKeys[i], value) || value != i + 1 ||
+                quadraticCache.get(missKeys[i], value)) return 0;
             auto nativeValue = hitKeys[i] in nativeCache;
             if (nativeValue is null || *nativeValue != i + 1 || (missKeys[i] in nativeCache) !is null)
                 return 0;
@@ -73,28 +82,35 @@ extern(C) size_t tableCapacity() {
     return cache.benchmarkCapacity();
 }
 
-extern(C) size_t probeStatistic(int miss, int maximum) {
+private size_t measureProbes(Map)(ref Map map, int miss, int maximum) {
     auto keys = miss ? missKeys[] : hitKeys[];
     size_t result;
     foreach (i; 0 .. keyCount) {
-        auto probes = cache.benchmarkProbeCount(keys[i]);
+        auto probes = map.benchmarkProbeCount(keys[i]);
         if (!maximum) result += probes;
         else if (probes > result) result = probes;
     }
     return result;
 }
 
-private uint lookupBatch(bool useNative)(int miss, int passes) {
+extern(C) size_t probeStatistic(int miss, int maximum) {
+    return measureProbes(cache, miss, maximum);
+}
+
+private uint lookupBatch(int implementation)(int miss, int passes) {
     auto keys = miss ? missKeys[] : hitKeys[];
     uint checksum;
     foreach (pass; 0 .. passes) {
         foreach (i; queryOrder[0 .. keyCount]) {
-            static if (useNative) {
+            static if (implementation == 2) {
                 auto value = keys[i] in nativeCache;
                 checksum += value is null ? 1 : *value;
             } else {
                 uint value;
-                checksum += cache.get(keys[i], value) ? value : 1;
+                static if (implementation == 1)
+                    checksum += quadraticCache.get(keys[i], value) ? value : 1;
+                else
+                    checksum += cache.get(keys[i], value) ? value : 1;
             }
         }
     }
@@ -102,16 +118,31 @@ private uint lookupBatch(bool useNative)(int miss, int passes) {
 }
 
 extern(C) uint runLookups(int miss, int passes) {
-    return lookupBatch!false(miss, passes);
+    return lookupBatch!0(miss, passes);
 }
 
 version (NativeMapBenchmark) {
+    extern(C) size_t quadraticCapacity() {
+        return quadraticCache.benchmarkCapacity();
+    }
+
+    extern(C) size_t quadraticProbeStatistic(int miss, int maximum) {
+        return measureProbes(quadraticCache, miss, maximum);
+    }
+
+    extern(C) uint runQuadraticLookups(int miss, int passes) {
+        return lookupBatch!1(miss, passes);
+    }
+
     extern(C) uint runNativeLookups(int miss, int passes) {
-        return lookupBatch!true(miss, passes);
+        return lookupBatch!2(miss, passes);
     }
 }
 
 extern(C) void finishBenchmark() {
     cache.freeMemory();
-    version (NativeMapBenchmark) nativeCache = null;
+    version (NativeMapBenchmark) {
+        nativeCache = null;
+        quadraticCache.freeMemory();
+    }
 }

@@ -15,7 +15,7 @@ private void writeValue(T)(ref BetterCArray!T array) {
     writeValue(array[]);
 }
 
-private void writeValue(K, V)(ref BetterCMap!(K, V) map) {
+private void writeValue(K, V, bool quadratic)(ref BetterCMap!(K, V, quadratic) map) {
     putchar('[');
     bool first = true;
     foreach (key, value; map) {

@@ -57,38 +57,43 @@ do not isolate the effect of any one factor.
 
 ## Native comparison with DRuntime
 
-The native benchmark puts `BetterCMap!(string, uint)` and D's built-in
-`uint[string]` in the same executable, built with `ldc2 -O3` and linked against
-DRuntime. It uses the same keys, values, query order, and batch sizes as the
-Wasm experiment. The built-in map uses `in` to retrieve a value pointer and
-detect a missing key. Both maps return the same checksums. Hit queries reuse
-the same key slices supplied at insertion, as in the Wasm workload.
+The native benchmark builds linear `BetterCMap`, quadratic `BetterCMap`,
+and D's built-in `uint[string]` into the same executable with `ldc2 -O3`.
+They use the same keys, values, insertion order, and query order. Both
+BetterC maps use the same hash function and capacities (16 and 4,096 slots).
+The quadratic variant advances by successive steps of one, two, three, and
+so on. D's built-in map uses its own hashing, sizing, and collision policy.
 
 ```bash
 taskset -c 2 bash tests/15-map-benchmark/benchmark-native.sh
 ```
 
-The runs used the same CPU, OS, LDC version, warm-up count, and measurement
-count as the Wasm experiment. The native runner rotates the four cases
-across batches and measures elapsed time with D's monotonic clock. Each
-measurement covers lookup and checksum accumulation. It excludes building
-and destroying the maps.
+Both runs used the same CPU, OS, and compiler version as the Wasm experiment.
+The runner rotates all six cases, discards four warm-up batches per case,
+and reports the median of 21 measurements per case. Timing includes checksum
+accumulation and excludes setup, validation, and probe counting. Hits reuse
+the key slices supplied at insertion. The runner does not count DRuntime probes.
 
-| Workload | Lookup | Implementation | Run 1 ns/lookup | Run 2 ns/lookup |
-| --- | --- | --- | ---: | ---: |
-| Animation | Hit | BetterCMap | 30.433 | 30.413 |
-| Animation | Hit | D associative array | 21.845 | 22.166 |
-| Animation | Miss | BetterCMap | 23.382 | 23.426 |
-| Animation | Miss | D associative array | 16.203 | 16.374 |
-| Asset cache | Hit | BetterCMap | 133.785 | 275.944 |
-| Asset cache | Hit | D associative array | 62.859 | 122.857 |
-| Asset cache | Miss | BetterCMap | 224.594 | 435.978 |
-| Asset cache | Miss | D associative array | 53.584 | 103.705 |
+| Workload | Lookup | Implementation | Run 1 ns/lookup | Run 2 ns/lookup | Mean probes | Max probes |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| animation | hit | BetterCMap linear | 19.287 | 19.154 | 1.000 | 1 |
+| animation | hit | BetterCMap quadratic | 20.149 | 19.865 | 1.000 | 1 |
+| animation | hit | D associative array | 14.470 | 14.355 | — | — |
+| animation | miss | BetterCMap linear | 15.768 | 15.198 | 2.000 | 3 |
+| animation | miss | BetterCMap quadratic | 22.669 | 22.311 | 2.375 | 6 |
+| animation | miss | D associative array | 10.832 | 10.870 | — | — |
+| asset-cache | hit | BetterCMap linear | 87.211 | 86.487 | 2.550 | 75 |
+| asset-cache | hit | BetterCMap quadratic | 84.452 | 81.263 | 2.003 | 18 |
+| asset-cache | hit | D associative array | 40.096 | 39.498 | — | — |
+| asset-cache | miss | BetterCMap linear | 152.891 | 151.889 | 7.612 | 77 |
+| asset-cache | miss | BetterCMap quadratic | 133.816 | 134.028 | 4.529 | 29 |
+| asset-cache | miss | D associative array | 35.539 | 33.862 | — | — |
 
-D's built-in map had lower lookup time in all four cases. On the large
-workload, BetterCMap took 2.13–2.25 times as long for hits and about 4.2 times
-as long for misses. Absolute timings for this workload varied substantially
-between runs, while the paired ratios were closer. This comparison uses
-each map's own sizing, hashing, and collision handling. It does not measure
-the built-in map's probe count or isolate the overhead of DRuntime. The
-native and Wasm timings are separate measurements.
+At 3,072 entries, quadratic probing reduced mean miss probes from 7.612 to
+4.529 and the maximum from 77 to 29. Median miss latency fell about 12%
+and hit latency fell about 3–6%. D's built-in map still took about half as
+long as quadratic probing for hits and about one quarter as long for misses.
+With eight entries, quadratic probing was slower, particularly on misses.
+Linear probing remains the default. These are native lookup measurements
+for the tested keys and table sizes. The Wasm results above cover linear
+`BetterCMap` alone.

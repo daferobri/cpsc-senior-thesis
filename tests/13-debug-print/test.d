@@ -20,7 +20,7 @@ extern(C) int main() {
     debugPrint(names);
     debugPrint(ulong.max);
     debugPrint(true);
-    BetterCMap!(string, int*) assets;
+    BetterCMap!(string, int*, true) assets;
     int asset;
     if (!assets.put("asset", &asset)) return 4;
     debugPrint(assets);
