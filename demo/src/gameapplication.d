@@ -19,6 +19,23 @@ struct GameApplication {
     private ulong lastTick;
     private double accumulator = 0;
     private bool flipPending;
+    private bool touchLeft;
+    private bool touchRight;
+    private bool restartPending;
+
+    void SetTouchInput(int control, bool pressed) {
+        switch (control) {
+            case 0: touchLeft = pressed; break;
+            case 1: touchRight = pressed; break;
+            case 2:
+                if (pressed && scene.id == SceneId.level) flipPending = true;
+                break;
+            case 3:
+                if (pressed) restartPending = true;
+                break;
+            default: break;
+        }
+    }
 
     bool Initialize() {
         window = SDL_CreateWindow("Gravity Jump", screenWidth, screenHeight, 0);
@@ -47,14 +64,7 @@ struct GameApplication {
                     if (scene.id == SceneId.level) break;
                     goto case SDL_SCANCODE_R;
                 case SDL_SCANCODE_R:
-                    if (!scene.Restart(resources)) {
-                        printf("Could not load the level\n");
-                        Stop();
-                        return;
-                    }
-                    flipPending = false;
-                    accumulator = 0;
-                    lastTick = SDL_GetTicks();
+                    restartPending = true;
                     break;
                 case SDL_SCANCODE_SPACE:
                     if (scene.id == SceneId.level) flipPending = true;
@@ -63,13 +73,25 @@ struct GameApplication {
             }
         }
 
+        if (restartPending) {
+            restartPending = false;
+            if (!scene.Restart(resources)) {
+                printf("Could not load the level\n");
+                Stop();
+                return;
+            }
+            flipPending = false;
+            accumulator = 0;
+            lastTick = SDL_GetTicks();
+        }
+
         auto now = SDL_GetTicks();
         double elapsed = (now - lastTick) / 1000.0;
         lastTick = now;
         accumulator += elapsed > 0.1 ? 0.1 : elapsed;
         auto keys = SDL_GetKeyboardState(null);
-        int horizontal = (keys[SDL_SCANCODE_D] || keys[SDL_SCANCODE_RIGHT]) -
-                         (keys[SDL_SCANCODE_A] || keys[SDL_SCANCODE_LEFT]);
+        int horizontal = (touchRight || keys[SDL_SCANCODE_D] || keys[SDL_SCANCODE_RIGHT]) -
+                         (touchLeft || keys[SDL_SCANCODE_A] || keys[SDL_SCANCODE_LEFT]);
         while (accumulator >= physicsStep) {
             if (!scene.Update(physicsStep, horizontal, flipPending, resources)) {
                 printf("Could not change scene\n");
@@ -108,3 +130,7 @@ struct GameApplication {
 
 __gshared GameApplication app;
 extern(C) void frameCallback() { app.AdvanceFrame(); }
+
+extern(C) void setTouchInput(int control, int pressed) {
+    app.SetTouchInput(control, pressed != 0);
+}

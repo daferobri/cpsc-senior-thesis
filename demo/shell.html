@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gravity Jump</title>
+    <style>
+        body {
+            margin: 0;
+            background: #151821;
+            color: #f4f5f8;
+            font: 1rem/1.5 system-ui, sans-serif;
+        }
+
+        main {
+            width: min(100% - 2rem, 1024px, max(480px, (100svh - 11rem) * 4 / 3));
+            margin: 1rem auto 2rem;
+            text-align: center;
+        }
+
+        h1 {
+            margin: 0 0 0.75rem;
+            font-size: clamp(1.75rem, 4vw, 2.5rem);
+        }
+
+        .game {
+            display: grid;
+            place-items: center;
+            background: #000;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            aspect-ratio: 4 / 3;
+            background: #000;
+        }
+
+        .game:fullscreen canvas {
+            width: min(100vw, 100vh * 4 / 3);
+        }
+
+        .touch-controls {
+            display: none;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.5rem;
+        }
+
+        .touch-controls button {
+            min-width: 3rem;
+            min-height: 3rem;
+            margin: 0;
+            touch-action: none;
+            user-select: none;
+        }
+
+        @media (any-pointer: coarse) {
+            .touch-controls {
+                display: flex;
+            }
+
+            .game:fullscreen {
+                align-content: center;
+                padding: env(safe-area-inset-top) env(safe-area-inset-right)
+                         env(safe-area-inset-bottom) env(safe-area-inset-left);
+                box-sizing: border-box;
+            }
+
+            .game:fullscreen canvas {
+                width: min(100%, (100dvh - 5rem - env(safe-area-inset-top) -
+                           env(safe-area-inset-bottom)) * 4 / 3);
+            }
+        }
+
+        button {
+            margin-top: 0.75rem;
+            padding: 0.45rem 0.85rem;
+            border: 1px solid #77839a;
+            border-radius: 0.35rem;
+            background: #303643;
+            color: inherit;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        canvas:focus-visible {
+            outline: 2px solid #a9c8ff;
+            outline-offset: 3px;
+        }
+
+        p {
+            margin: 0.75rem 0 0;
+        }
+
+        kbd {
+            padding: 0.1em 0.35em;
+            border-radius: 0.25em;
+            background: #303643;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Gravity Jump</h1>
+        <div class="game" id="game">
+            <canvas id="canvas" width="1024" height="768" tabindex="0"
+                    aria-label="Gravity Jump game" aria-describedby="instructions"></canvas>
+            <div class="touch-controls" role="group" aria-label="Touch controls">
+                <button type="button" data-hold="0" aria-label="Move left" disabled>←</button>
+                <button type="button" data-hold="1" aria-label="Move right" disabled>→</button>
+                <button type="button" data-action="2" disabled>Flip</button>
+                <button type="button" data-action="3" disabled>Start / Restart</button>
+            </div>
+        </div>
+        <button id="fullscreen" type="button">Fullscreen</button>
+        <div id="instructions">
+            <p>Click the game, then press <kbd>Enter</kbd> to start.
+                Move with <kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd>.
+                Press <kbd>Space</kbd> on a floor or ceiling to flip gravity.</p>
+            <p>Collect every coin to advance. Press <kbd>R</kbd> to restart the level.</p>
+        </div>
+    </main>
+    <script>
+        const canvas = document.getElementById("canvas");
+        canvas.addEventListener("pointerdown", () => canvas.focus());
+        canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+        const game = document.getElementById("game");
+        const fullscreen = document.getElementById("fullscreen");
+        fullscreen.hidden = !document.fullscreenEnabled;
+        fullscreen.addEventListener("click", async () => {
+            try {
+                await game.requestFullscreen();
+                canvas.focus();
+            } catch (error) {
+                console.error("Could not enter fullscreen", error);
+            }
+        });
+        const touchButtons = document.querySelectorAll(".touch-controls button");
+        for (const button of touchButtons) {
+            if (button.dataset.action !== undefined) {
+                button.addEventListener("click", () => Module._setTouchInput(+button.dataset.action, 1));
+                continue;
+            }
+
+            const pointers = new Set();
+            const control = +button.dataset.hold;
+            button.addEventListener("pointerdown", (event) => {
+                event.preventDefault();
+                button.setPointerCapture(event.pointerId);
+                pointers.add(event.pointerId);
+                Module._setTouchInput(control, 1);
+            });
+
+            const release = (event) => {
+                if (pointers.delete(event.pointerId) && pointers.size === 0) {
+                    Module._setTouchInput(control, 0);
+                }
+            };
+            for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
+                button.addEventListener(name, release);
+            }
+
+            window.addEventListener("blur", () => {
+                if (pointers.size > 0) {
+                    pointers.clear();
+                    Module._setTouchInput(control, 0);
+                }
+            });
+        }
+
+        var Module = {
+            canvas,
+            onRuntimeInitialized() {
+                for (const button of touchButtons) button.disabled = false;
+            },
+        };
+    </script>
+    {{{ SCRIPT }}}
+</body>
+</html>
