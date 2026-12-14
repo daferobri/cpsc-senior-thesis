@@ -38,7 +38,8 @@ struct GameApplication {
     }
 
     bool Initialize() {
-        window = SDL_CreateWindow("Gravity Jump", screenWidth, screenHeight, 0);
+        window = SDL_CreateWindow("Gravity Jump", screenWidth, screenHeight,
+                                  SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
         if (window is null) return false;
         renderer = SDL_CreateRenderer(window, null);
         if (renderer is null ||
@@ -108,6 +109,11 @@ struct GameApplication {
         SDL_RenderPresent(renderer);
     }
 
+    void ResizeCanvas(int width, int height) {
+        if (window !is null && width > 0 && height > 0)
+            SDL_SetWindowSize(window, width, height);
+    }
+
     void RunLoop() {
         lastTick = SDL_GetTicks();
         emscripten_set_main_loop(&frameCallback, 0, 0);
@@ -133,4 +139,8 @@ extern(C) void frameCallback() { app.AdvanceFrame(); }
 
 extern(C) void setTouchInput(int control, int pressed) {
     app.SetTouchInput(control, pressed != 0);
+}
+
+extern(C) void resizeGameCanvas(int width, int height) {
+    app.ResizeCanvas(width, height);
 }

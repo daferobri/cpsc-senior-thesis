@@ -25,19 +25,25 @@
 
         .game {
             display: grid;
+            grid-template-columns: minmax(0, 1fr);
             place-items: center;
+            margin-inline: auto;
             background: #000;
+        }
+
+        .game-viewport {
+            width: 100%;
+            aspect-ratio: 4 / 3;
         }
 
         canvas {
             display: block;
             width: 100%;
-            height: auto;
-            aspect-ratio: 4 / 3;
+            height: 100%;
             background: #000;
         }
 
-        .game:fullscreen canvas {
+        .game:fullscreen .game-viewport {
             width: min(100vw, 100vh * 4 / 3);
         }
 
@@ -47,6 +53,10 @@
             justify-content: center;
             gap: 0.5rem;
             padding: 0.5rem;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
         }
 
         .touch-controls button {
@@ -54,7 +64,6 @@
             min-height: 3rem;
             margin: 0;
             touch-action: none;
-            user-select: none;
         }
 
         @media (any-pointer: coarse) {
@@ -69,7 +78,7 @@
                 box-sizing: border-box;
             }
 
-            .game:fullscreen canvas {
+            .game:fullscreen .game-viewport {
                 width: min(100%, (100dvh - 5rem - env(safe-area-inset-top) -
                            env(safe-area-inset-bottom)) * 4 / 3);
             }
@@ -106,8 +115,10 @@
     <main>
         <h1>Gravity Jump</h1>
         <div class="game" id="game">
-            <canvas id="canvas" width="1024" height="768" tabindex="0"
-                    aria-label="Gravity Jump game" aria-describedby="instructions"></canvas>
+            <div class="game-viewport" id="game-viewport">
+                <canvas id="canvas" width="1024" height="768" tabindex="0"
+                        aria-label="Gravity Jump game" aria-describedby="instructions"></canvas>
+            </div>
             <div class="touch-controls" role="group" aria-label="Touch controls">
                 <button type="button" data-hold="0" aria-label="Move left" disabled>←</button>
                 <button type="button" data-hold="1" aria-label="Move right" disabled>→</button>
@@ -138,16 +149,31 @@
                 console.error("Could not enter fullscreen", error);
             }
         });
+        const touchControls = document.querySelector(".touch-controls");
+        const preventSelection = (event) => event.preventDefault();
+        touchControls.addEventListener("selectstart", preventSelection);
+        touchControls.addEventListener("contextmenu", preventSelection);
+
         const touchButtons = document.querySelectorAll(".touch-controls button");
         for (const button of touchButtons) {
             if (button.dataset.action !== undefined) {
-                button.addEventListener("click", () => Module._setTouchInput(+button.dataset.action, 1));
+                const activate = () => Module._setTouchInput(+button.dataset.action, 1);
+                button.addEventListener("pointerdown", (event) => {
+                    if (event.button !== 0) return;
+                    event.preventDefault();
+                    activate();
+                });
+                // Keyboard and assistive activation still use click.
+                button.addEventListener("click", (event) => {
+                    if (event.detail === 0) activate();
+                });
                 continue;
             }
 
             const pointers = new Set();
             const control = +button.dataset.hold;
             button.addEventListener("pointerdown", (event) => {
+                if (event.button !== 0) return;
                 event.preventDefault();
                 button.setPointerCapture(event.pointerId);
                 pointers.add(event.pointerId);
@@ -175,6 +201,13 @@
             canvas,
             onRuntimeInitialized() {
                 for (const button of touchButtons) button.disabled = false;
+                // SDL applies the device pixel ratio to these CSS dimensions.
+                const resizeObserver = new ResizeObserver(([entry]) => {
+                    // Round one dimension so the SDL window keeps an exact 4:3 ratio.
+                    const units = Math.round(entry.contentRect.width / 4);
+                    if (units > 0) Module._resizeGameCanvas(units * 4, units * 3);
+                });
+                resizeObserver.observe(document.getElementById("game-viewport"));
             },
         };
     </script>
